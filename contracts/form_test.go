@@ -791,17 +791,17 @@ func TestContractFunding(t *testing.T) {
 		},
 		{
 			name:            "data above min growth rate",
-			initialDataSize: 300 << 30, // 300 GiB
+			initialDataSize: contracts.MinContractGrowthRate + 100,
 			modSettings: func(settings *proto.HostSettings) {
 				settings.Prices.Collateral = types.Siacoins(1) // need to raise prices to be above minHostCollateral
 			},
 			calc: func(settings proto.HostSettings) (expectedAllowance types.Currency, expectedCollateral types.Currency) {
-				return calcCost(settings, (512<<30)/proto.SectorSize) // value should scale in 256 GiB increments
+				return calcCost(settings, 2*contracts.MinContractGrowthRate/proto.SectorSize) // value should scale in increments of the min growth rate
 			},
 		},
 		{
 			name:            "data over max growth rate",
-			initialDataSize: 2 << 40, // 2 TiB
+			initialDataSize: contracts.MaxContractGrowthRate,
 			modSettings: func(settings *proto.HostSettings) {
 				settings.Prices.Collateral = types.Siacoins(1) // need to raise prices to be above minHostCollateral
 			},

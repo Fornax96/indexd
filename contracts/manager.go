@@ -21,7 +21,7 @@ import (
 const (
 	oneHundredGB        = 100 << 30                                 // 100GB
 	minRemainingStorage = (10 * 1 << 30) / uint64(proto.SectorSize) // 10GB
-	maxContractSize     = 10 * 1 << 40                              // 10TiB
+	maxContractSize     = 7 << 40                                   // Nova.storage edit: 7TiB, upstream has 10TiB, see form.go
 
 	fundTimeout  = 2 * time.Minute
 	pinTimeout   = 2 * time.Minute

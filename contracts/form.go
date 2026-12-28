@@ -18,12 +18,19 @@ import (
 )
 
 const (
+	// Nova.storage edit: upstream has 256 GiB and 1 TiB here. With 1 TiB and
+	// 4 TiB a contract is formed with room for 1 TiB and reaches
+	// maxContractSize (7 TiB) with two refreshes: 2 TiB more at 1 TiB, 4 TiB
+	// more at 3 TiB. A refresh pays the 4% contract tax on everything that is
+	// already in the contract again, and many contracts never fill up because
+	// the host is slow.
+
 	// minContractGrowthRate is the minimum expected growth rate
 	// for contracts used when calculating funding. Lowering
 	// this value will mean contracts will need to be refreshed
 	// more frequently. 256 GiB is a good trade off between initial
 	// cost to both parties and the frequency of refreshes.
-	minContractGrowthRate = 256 << 30
+	minContractGrowthRate = 1 << 40
 
 	// maxContractGrowthRate is the maximum additional data
 	// allowed when adding funds for refresh or renews. This
@@ -34,7 +41,7 @@ const (
 	// 1 TiB is a good trade off between cost and frequency of
 	// refreshes due to how long it would take to reasonably upload
 	// that amount of data with a 10 Gbps connection.
-	maxContractGrowthRate = 1 << 40
+	maxContractGrowthRate = 4 << 40
 )
 
 var (
@@ -518,7 +525,7 @@ func exceedsMaxContractAmount(price types.Currency, factors ...uint64) bool {
 // error if the host's prices are too high to fund the contract.
 func contractFunding(settings proto.HostSettings, existingData uint64, minAllowance types.Currency, duration uint64) (allowance, collateral types.Currency, err error) {
 	multiplier := 1 + (existingData / minContractGrowthRate)
-	contractGrowth := min(minContractGrowthRate*multiplier, maxContractGrowthRate) / proto.SectorSize // 100% growth clamped to [256GiB, 1TiB]
+	contractGrowth := min(minContractGrowthRate*multiplier, maxContractGrowthRate) / proto.SectorSize // 100% growth clamped to [1TiB, 4TiB]
 
 	// the host's prices are untrusted and the proto cost helpers panic on
 	// overflow, so make sure the cost of the existing data plus the growth

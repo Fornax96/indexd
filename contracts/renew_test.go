@@ -359,6 +359,7 @@ func TestRenewalFullContract(t *testing.T) {
 	// price egress so the fund target exceeds the minimum allowance
 	good.Settings = goodSettings
 	good.Settings.Prices.EgressPrice = types.Siacoins(1).Div64(1e9)
+	good.Settings.Prices.Collateral = good.Settings.Prices.Collateral.Mul64(5) // Nova.storage edit: below maxContractSize
 	hmMock.settings[good.PublicKey] = good.Settings
 	maxSize := contracts.MaxRenewableContractSize(good.Settings, period)
 	if maxSize >= contracts.MaxContractSize {

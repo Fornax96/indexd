@@ -19,12 +19,12 @@ func TestMaxRenewableContractSize(t *testing.T) {
 	}{
 		{
 			name:          "collateral limited",
-			maxCollateral: types.Siacoins(1000),
+			maxCollateral: types.Siacoins(500),
 			collateral:    types.Siacoins(100).Div64(1e12).Div64(4320), // 100 SC / TB / month
 			expected: func() uint64 {
 				// maxCollateral / (collateral * sectorSize * (period + proofWindow))
-				// = 1000 SC / (100 SC/TB/month * 4MiB * (30 days + proofWindow))
-				maxCollateral := types.Siacoins(1000)
+				// = 500 SC / (100 SC/TB/month * 4MiB * (30 days + proofWindow))
+				maxCollateral := types.Siacoins(500)
 				collateral := types.Siacoins(100).Div64(1e12).Div64(4320)
 				sectorCollateral := collateral.Mul64(proto.SectorSize).Mul64(period + proto.ProofWindow)
 				maxSectors := maxCollateral.Div(sectorCollateral).Big().Uint64()
