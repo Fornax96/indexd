@@ -579,25 +579,15 @@ func TestPerformContractFormation(t *testing.T) {
 	}
 	assertGoodContracts(3, 3, 0)
 
-	// add a host with the same location as an existing good host, should be
-	// ignored
+	// Nova.storage edit: upstream ignores a host with the same location as an
+	// existing good host and adds another good host after it. We take up to 4
+	// hosts per location, so this one is the new good host
 	duplicateLocationHost := goodHost(4)
 	duplicateLocationHost.Latitude = good[0].Latitude
 	duplicateLocationHost.Longitude = good[0].Longitude
 	store.addTestHost(t, duplicateLocationHost)
 	hm.settings[duplicateLocationHost.PublicKey] = duplicateLocationHost.Settings
-
-	// perform formations again, should be no-op with no good hosts
-	if err := cm.PerformContractFormation(context.Background(), maintenanceSettings, blockHeight, log); err != nil {
-		t.Fatal(err)
-	}
-	assertGoodContracts(3, 3, 0)
-
-	// add a new good host
-	newGoodHost := goodHost(5)
-	store.addTestHost(t, newGoodHost)
-	hm.settings[newGoodHost.PublicKey] = newGoodHost.Settings
-	good = append(good, newGoodHost)
+	good = append(good, duplicateLocationHost)
 
 	reviseHostContract := func(hostKey types.PublicKey, fn func(contracts.Contract)) {
 		t.Helper()
@@ -674,7 +664,7 @@ func TestPerformContractFormation(t *testing.T) {
 	assertGoodContracts(6, 5, 1)
 
 	// add a new good host
-	newGoodHost = goodHost(10)
+	newGoodHost := goodHost(10)
 	store.addTestHost(t, newGoodHost)
 	hm.settings[newGoodHost.PublicKey] = newGoodHost.Settings
 

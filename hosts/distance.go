@@ -10,13 +10,19 @@ import (
 type SpacedSet struct {
 	minDistanceKm float64
 	selected      map[types.PublicKey]geoip.Location
+
+	// Nova.storage edit: the number of hosts the set takes within
+	// minDistanceKm of each other. Upstream only has the 1 that NewSpacedSet
+	// sets.
+	MaxPerLocation int
 }
 
 // NewSpacedSet creates a new SpacedSet with the given minimum distance.
 func NewSpacedSet(minDistanceKm float64) *SpacedSet {
 	return &SpacedSet{
-		minDistanceKm: minDistanceKm,
-		selected:      make(map[types.PublicKey]geoip.Location),
+		minDistanceKm:  minDistanceKm,
+		selected:       make(map[types.PublicKey]geoip.Location),
+		MaxPerLocation: 1,
 	}
 }
 
@@ -39,10 +45,13 @@ func (s *SpacedSet) CanAddHost(h Host) bool {
 
 	if s.minDistanceKm > 0 {
 		location := h.Location()
+		var nearby int
 		for _, other := range s.selected {
 			distance := location.HaversineDistanceKm(other)
 			if distance < s.minDistanceKm {
-				return false
+				if nearby++; nearby >= s.MaxPerLocation {
+					return false
+				}
 			}
 		}
 	}

@@ -454,6 +454,12 @@ func (cm *ContractManager) performContractFormation(ctx context.Context, setting
 		}
 
 		set := hosts.NewSpacedSet(cm.minHostDistanceKm)
+		// Nova.storage edit: upstream takes one host per location. GeoIP only
+		// knows the city of a host, or just its country, so that rule skips
+		// most of the cheap hosts. With 4 hosts per location and the 20 parity
+		// shards we upload with, a slab survives the loss of 5 locations.
+		// Repairs keep one host per location.
+		set.MaxPerLocation = 4
 		// add all existing hosts to the set to ensure spacing
 		// with new hosts
 		for _, cc := range usableHostContracts {

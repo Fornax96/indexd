@@ -63,4 +63,16 @@ func TestSpacedSet(t *testing.T) {
 	} else if s3.Add(brussels) {
 		t.Fatal("expected Brussels to be rejected (duplicate)")
 	}
+
+	// Nova.storage edit: with two hosts per location and 150 km all three
+	// cities are one location, which is full after two
+	s4 := NewSpacedSet(150)
+	s4.MaxPerLocation = 2
+	if !s4.Add(brussels) {
+		t.Fatal("expected to add Brussels")
+	} else if !s4.Add(ghent) {
+		t.Fatal("expected to add Ghent (second host in the location)")
+	} else if s4.Add(liege) {
+		t.Fatal("expected Liège to be rejected (third host in the location)")
+	}
 }
