@@ -805,7 +805,17 @@ SELECT
 	hosts.public_key,
 	hosts.country_code,
 	hosts.location,
-	hosts.good_for_upload
+	-- Nova.storage edit: new data only goes to the cheapest hosts, as many as
+	-- 90% of the configured number of wanted contracts. That leaves out the
+	-- most expensive tenth of the hosts indexd keeps contracts with. Upstream
+	-- uses every host here. The price is a month (4320 blocks) of storage plus
+	-- one download: storage, the 4% contract tax on storage and on the
+	-- collateral, which is locked 1.5 times as long as storage is paid for,
+	-- and egress. Repairs still use every host, see hosts.Host.GoodForUpload.
+	hosts.good_for_upload AND row_number() OVER (
+		PARTITION BY hosts.good_for_upload
+		ORDER BY (settings_storage_price + 0.04 * (settings_storage_price + 1.5 * settings_collateral)) * 4320 + settings_egress_price, hosts.id
+	) <= (SELECT ceil(0.9 * contracts_wanted) FROM global_settings)
 FROM hosts
 CROSS JOIN globals
 WHERE` + sqlUsabilityFilter + ` AND

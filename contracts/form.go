@@ -1,10 +1,13 @@
 package contracts
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"math"
+	"slices"
 	"time"
 
 	proto "go.sia.tech/core/rhp/v4"
@@ -457,7 +460,19 @@ func (cm *ContractManager) performContractFormation(ctx context.Context, setting
 			set.Add(cc.host)
 		}
 		additional := int(settings.WantedContracts) - goodContracts
-		for _, host := range hostsWithoutContracts {
+
+		// Nova.storage edit: cheapest hosts first, upstream takes them in map
+		// order. Same price as good_for_upload in the store's UsableHosts.
+		price := func(h hosts.Host) float64 {
+			s, _ := h.Settings.Prices.StoragePrice.Big().Float64()
+			c, _ := h.Settings.Prices.Collateral.Big().Float64()
+			e, _ := h.Settings.Prices.EgressPrice.Big().Float64()
+			return (s+0.04*(s+1.5*c))*4320 + e
+		}
+		candidates := slices.SortedFunc(maps.Values(hostsWithoutContracts), func(a, b hosts.Host) int {
+			return cmp.Compare(price(a), price(b))
+		})
+		for _, host := range candidates {
 			if additional <= 0 {
 				break
 			}

@@ -997,7 +997,7 @@ func TestUsableHosts(t *testing.T) {
 	if err := db.UpdateMaintenanceSettings(contracts.MaintenanceSettings{
 		Period:          2,
 		RenewWindow:     1,
-		WantedContracts: 1,
+		WantedContracts: 50, // Nova.storage edit: 90% of these hosts get uploads
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -1218,6 +1218,39 @@ func TestUsableHosts(t *testing.T) {
 		} else if h.PublicKey == uh3 && !h.GoodForUpload {
 			t.Fatal("expected normal host to be good for upload")
 		}
+	}
+
+	// Nova.storage edit: two hosts are good for upload now, add 50 that each
+	// cost more than the one before. With 50 wanted contracts only the 45
+	// cheapest get uploads: not the last six, and not the first one because
+	// of its egress price.
+	for i := byte(20); i < 70; i++ {
+		hk := addHost(i, locationUS, bothProtocols, true, false, true)
+		settings := newTestHostSettings(hk)
+		settings.Prices.StoragePrice = types.NewCurrency64(100 + uint64(i))
+		settings.Prices.Collateral = settings.Prices.StoragePrice.Mul64(2)
+		if i == 20 {
+			settings.Prices.EgressPrice = types.NewCurrency64(300000)
+		}
+		if err := db.UpdateHostScan(hk, settings, locationUS, true, time.Now().Add(time.Hour)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	usableHosts, err = db.UsableHosts(0, 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var good int
+	for _, h := range usableHosts {
+		if h.GoodForUpload {
+			good++
+		}
+		if h.GoodForUpload == (h.PublicKey[0] == 20 || h.PublicKey[0] >= 64) && h.PublicKey != uh1 && h.PublicKey != uh2 {
+			t.Fatalf("host %d: good for upload is %v", h.PublicKey[0], h.GoodForUpload)
+		}
+	}
+	if good != 45 {
+		t.Fatalf("expected 45 hosts good for upload, got %d", good)
 	}
 }
 
