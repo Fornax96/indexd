@@ -395,9 +395,16 @@ func (cm *ContractManager) performContractFormation(ctx context.Context, setting
 	// that can be used for both uploading and funding
 	var goodContracts int
 	for hostKey, cc := range usableHostContracts {
+		// Nova.storage edit: a host without room for new data does not count
+		// toward the target, so that a new host is signed in its place. Its
+		// contract gets the same maintenance. Upstream counts it, though its
+		// comment on WantedContracts says otherwise.
+		hasSpace := cc.host.Settings.RemainingStorage >= minRemainingStorage
 		if cc.goodForAppend == nil && cc.goodForFunding == nil {
 			// contract is good
-			goodContracts++
+			if hasSpace {
+				goodContracts++
+			}
 			hasGoodContract[hostKey] = struct{}{}
 			continue
 		} else if cc.goodForRefresh == nil {
@@ -408,7 +415,7 @@ func (cm *ContractManager) performContractFormation(ctx context.Context, setting
 			}
 			log := log.With(zap.Stringer("hostKey", hostKey), zap.Stringer("contractID", cc.contract.ID))
 			log.Debug("refreshing existing contract", zap.NamedError("reason", reason))
-			if refreshContract(ctx, cc.host, cc.contract, true, log) {
+			if refreshContract(ctx, cc.host, cc.contract, true, log) && hasSpace {
 				goodContracts++
 			}
 		} else {
@@ -419,7 +426,7 @@ func (cm *ContractManager) performContractFormation(ctx context.Context, setting
 			}
 			log := log.With(zap.Stringer("hostKey", hostKey), zap.Stringer("existingContractID", cc.contract.ID))
 			log.Debug("forming new contract with existing host", zap.NamedError("reason", reason), zap.NamedError("refresh", cc.goodForRefresh))
-			if formContract(ctx, cc.host, true, log) {
+			if formContract(ctx, cc.host, true, log) && hasSpace {
 				goodContracts++
 			}
 		}

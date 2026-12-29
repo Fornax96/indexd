@@ -696,6 +696,28 @@ func TestPerformContractFormation(t *testing.T) {
 		t.Fatal(err)
 	}
 	assertGoodContracts(7, 7, 1)
+
+	// Nova.storage edit: a host that runs out of storage keeps its contract
+	// but no longer counts toward the target
+	newGoodHost.Settings = oosSettings
+	store.addTestHost(t, newGoodHost) // update host
+	hm.settings[newGoodHost.PublicKey] = oosSettings
+
+	replacement := goodHost(12)
+	store.addTestHost(t, replacement)
+	hm.settings[replacement.PublicKey] = replacement.Settings
+
+	// perform formations again, should form a contract with the replacement
+	if err := cm.PerformContractFormation(context.Background(), maintenanceSettings, blockHeight, log); err != nil {
+		t.Fatal(err)
+	}
+	assertGoodContracts(8, 8, 1)
+
+	// perform formations again, this time it's a no-op
+	if err := cm.PerformContractFormation(context.Background(), maintenanceSettings, blockHeight, log); err != nil {
+		t.Fatal(err)
+	}
+	assertGoodContracts(8, 8, 1)
 }
 
 func newTestRevision(hk types.PublicKey) types.V2FileContract {

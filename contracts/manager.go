@@ -19,9 +19,13 @@ import (
 )
 
 const (
-	oneHundredGB        = 100 << 30                                 // 100GB
-	minRemainingStorage = (10 * 1 << 30) / uint64(proto.SectorSize) // 10GB
-	maxContractSize     = 7 << 40                                   // Nova.storage edit: 7TiB, upstream has 10TiB, see form.go
+	oneHundredGB = 100 << 30 // 100GB
+	// Nova.storage edit: 100GiB, upstream has 10GiB. A new contract costs a
+	// few hundred SC in tax and our uploads fill 10GiB of a host in half an
+	// hour. Hosts with less than this also do not count toward the contract
+	// target, see form.go.
+	minRemainingStorage = oneHundredGB / uint64(proto.SectorSize)
+	maxContractSize     = 7 << 40 // Nova.storage edit: 7TiB, upstream has 10TiB, see form.go
 
 	fundTimeout  = 2 * time.Minute
 	pinTimeout   = 2 * time.Minute
